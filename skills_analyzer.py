@@ -2,11 +2,13 @@ import os
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from google.genai import errors
 from pydantic import BaseModel
 
 load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODEL = "gemini-3.5-flash" 
+MODELS = ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.7-flash"]
+
 
 # ===== شكل التقرير اللي بدنا إياه =====
 class Skill(BaseModel):
@@ -39,40 +41,22 @@ Target job: {target_job}
 Profile:
 {profile}
 """
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=SkillsReport,
-        ),
-    )
-    return response.parsed
+    last_error = None
+    for model in MODELS:
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=SkillsReport,
+                ),
+            )
+            return response.parsed
+        except errors.APIError as e:
+            print(f"{model} failed, trying next...")
+            last_error = e
+    raise last_error
 
 
-# ===== تجربة =====
-if __name__ == "__main__":
-    my_profile = """
-    Fresh graduate in Artificial Intelligence from Jordan (2026).
-    Skills: Python, machine learning, data science basics,
-    AI agents basics, some computer vision.
-    Courses: data science and ML online courses.
-    Projects: building an AI career assistant with Gemini API.
-    """
-
-    report = analyze_skills(my_profile, "Junior AI Engineer")
-
-    print(f"\nMatch score: {report.match_score}%\n")
-    print("Summary:", report.summary, "\n")
-
-    print("Strong skills:")
-    for s in report.strong_skills:
-        print(f"  - {s.name} ({s.level})")
-
-    print("\nMissing skills:")
-    for m in report.missing_skills:
-        print(f"  - {m.name}: {m.how_to_learn}")
-
-    print("\nSuggested projects:")
-    for p in report.suggested_projects:
-        print(f"  - {p}")
+    
