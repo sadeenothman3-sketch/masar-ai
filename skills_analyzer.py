@@ -30,11 +30,12 @@ class SkillsReport(BaseModel):
 
 
 # ===== الدالة الرئيسية =====
-def analyze_skills(profile: str, target_job: str) -> SkillsReport:
+def analyze_skills(profile: str, target_job: str, language: str = "English") -> SkillsReport:
     prompt = f"""You are Masar, an expert career coach for students and
 fresh graduates in Jordan and the MENA region.
 Analyze the person's profile against their target job.
 Be honest, specific, practical, and encouraging.
+Write all your answers in {language}, but keep technology and skill names in English.
 
 Target job: {target_job}
 
@@ -57,6 +58,5 @@ Profile:
             print(f"{model} failed, trying next...")
             last_error = e
     raise last_error
-
 
     
